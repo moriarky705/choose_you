@@ -60,6 +60,20 @@ RSpec.describe RoomsController, type: :controller do
       expect(response).to redirect_to(root_path)
       expect(flash[:alert]).to eq('ルームが見つかりません。コードを確認してください。')
     end
+
+    context 'レート制限' do
+      it '1分間に30回を超えるとレート制限メッセージでルートパスにリダイレクトする' do
+        30.times do
+          get :find, params: { code: room.id }
+          expect(response).to redirect_to(room_path(room.id))
+        end
+
+        get :find, params: { code: room.id }
+
+        expect(response).to redirect_to(root_path)
+        expect(flash[:alert]).to eq(RoomsController::RATE_LIMIT_MESSAGE)
+      end
+    end
   end
 
   describe 'POST #create' do
@@ -132,6 +146,21 @@ RSpec.describe RoomsController, type: :controller do
         room_id = response.location.match(%r{/rooms/([a-z0-9]{6})})[1]
 
         expect(RoomRegistry.find_room(room_id).owner_name.length).to eq(20)
+      end
+    end
+
+    context 'レート制限' do
+      it '10分間に10回を超えるとルームを作成せずレート制限メッセージでリダイレクトする' do
+        10.times do
+          post :create, params: { owner_name: owner_name }
+          expect(response.location).to match(%r{/rooms/[a-z0-9]{6}})
+        end
+
+        post :create, params: { owner_name: owner_name }
+
+        expect(response).to redirect_to(root_path)
+        expect(response.location).not_to match(%r{/rooms/})
+        expect(flash[:alert]).to eq(RoomsController::RATE_LIMIT_MESSAGE)
       end
     end
   end
@@ -303,6 +332,43 @@ RSpec.describe RoomsController, type: :controller do
 
         expect(response).to redirect_to(room_path(room.id))
         expect(flash[:alert]).to eq('名前を入力してください')
+      end
+    end
+
+    context 'レート制限' do
+      it '1分間に60回を超えるとレート制限メッセージでリダイレクトする' do
+        60.times do |i|
+          post :join, params: { id: room.id, name: "参加者#{i}" }
+          cookies.delete("participant_token_#{room.id}")
+        end
+
+        post :join, params: { id: room.id, name: '参加者61' }
+
+        expect(response).to redirect_to(room_path(room.id))
+        expect(flash[:alert]).to eq(RoomsController::RATE_LIMIT_MESSAGE)
+      end
+    end
+
+    context '参加者数の上限' do
+      it '上限（100人）に達している場合は参加者を追加せずルームにリダイレクトする' do
+        100.times { |i| RoomRegistry.add_participant(room_id: room.id, name: "参加者#{i}") }
+
+        post :join, params: { id: room.id, name: participant_name }
+
+        expect(response).to redirect_to(room_path(room.id))
+        expect(flash[:alert]).to eq('このルームは参加者が上限（100人）に達しています')
+        expect(RoomRegistry.participant_list(room.id).size).to eq(101)
+        expect(cookies.signed["participant_token_#{room.id}"]).to be_nil
+      end
+
+      it '参加者が99人の場合は上限に達しておらず参加できる' do
+        99.times { |i| RoomRegistry.add_participant(room_id: room.id, name: "参加者#{i}") }
+
+        expect {
+          post :join, params: { id: room.id, name: participant_name }
+        }.to change { RoomRegistry.participant_list(room.id).size }.from(100).to(101)
+
+        expect(response).to redirect_to(room_path(room.id))
       end
     end
   end

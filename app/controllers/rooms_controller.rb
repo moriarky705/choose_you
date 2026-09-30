@@ -1,7 +1,18 @@
 # frozen_string_literal: true
 
 class RoomsController < ApplicationController
+  MAX_PARTICIPANTS = 100
+  RATE_LIMIT_STORE = ActiveSupport::Cache::MemoryStore.new
+  RATE_LIMIT_MESSAGE = 'アクセスが集中しています。しばらく待ってからもう一度お試しください。'
+
   before_action :load_room, only: %i[show join select updates leave remove_participant]
+
+  rate_limit to: 10, within: 10.minutes, store: RATE_LIMIT_STORE, name: 'create', only: :create,
+    with: -> { redirect_to root_path, alert: RATE_LIMIT_MESSAGE }
+  rate_limit to: 60, within: 1.minute, store: RATE_LIMIT_STORE, name: 'join', only: :join,
+    with: -> { redirect_to room_path(params[:id]), alert: RATE_LIMIT_MESSAGE }
+  rate_limit to: 30, within: 1.minute, store: RATE_LIMIT_STORE, name: 'find', only: :find,
+    with: -> { redirect_to root_path, alert: RATE_LIMIT_MESSAGE }
 
   def new
   end
@@ -57,6 +68,10 @@ class RoomsController < ApplicationController
     require_param!(:name)
     name = normalize_name(params[:name])
     return redirect_to room_path(params[:id]), alert: '名前を入力してください' if name.blank?
+
+    if RoomRegistry.participant_list(params[:id]).size - 1 >= MAX_PARTICIPANTS
+      return redirect_to room_path(params[:id]), alert: "このルームは参加者が上限（#{MAX_PARTICIPANTS}人）に達しています"
+    end
 
     participant = RoomRegistry.add_participant(room_id: params[:id], name:)
     

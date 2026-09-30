@@ -62,8 +62,5 @@ Rails.application.configure do
 
   # ActionCable configuration for Render.com
   config.action_cable.url = "wss://choose-you.onrender.com/cable"
-  config.action_cable.allowed_request_origins = [
-    "https://choose-you.onrender.com",
-    /https:\/\/.*\.onrender\.com/
-  ]
+  config.action_cable.allowed_request_origins = [ "https://choose-you.onrender.com" ]
 end
