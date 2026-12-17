@@ -65,6 +65,7 @@ npm run build:production
 RAILS_ENV=production
 REDIS_URL=redis://your-redis-url
 SECRET_KEY_BASE=your-secret-key
+SERVICE_CLOSED=1  # 設定すると /up 以外の全リクエストにサービス終了ページ（HTTP 410）を返す
 ```
 
 ## 🛠️ 技術スタック
