@@ -1,7 +1,9 @@
 source "https://rubygems.org"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
-gem "rails", "~> 8.0.2"
+gem "rails", "~> 8.0.5", ">= 8.0.5.1"
+# json 3.x drops quirks_mode, which ActiveSupport still passes when writing session cookies (every session request 500s)
+gem "json", "< 3"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 # gem "propshaft"  # Disabled for simple static asset serving on Render.com
 # Use the Puma web server [https://github.com/puma/puma]
@@ -15,7 +17,8 @@ gem "stimulus-rails"
 # Bundle and process CSS [https://github.com/rails/cssbundling-rails]
 # gem "cssbundling-rails"  # Commented out - using Tailwind CSS CDN instead
 # Use Redis adapter to run Action Cable in production
-gem "redis", ">= 4.0.1"  # Using Render Key Value (free tier)
+# ActionCable 8.0's Redis adapter requires redis < 6
+gem "redis", ">= 4.0.1", "< 6"  # Using Render Key Value (free tier)
 # PostgreSQL not needed for free tier - using Redis for ActionCable
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]

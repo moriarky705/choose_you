@@ -20,7 +20,7 @@ class RedisRoomService
     
     # Redis接続をテスト
     @redis.ping
-    Rails.logger.info "✅ Redis connection established: #{redis_url}"
+    Rails.logger.info "✅ Redis connection established"
   rescue => e
     Rails.logger.error "❌ Redis connection failed: #{e.message}"
     raise
